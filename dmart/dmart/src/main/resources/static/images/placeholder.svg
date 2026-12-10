@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480">
+  <rect width="640" height="480" fill="#f1f3f5"/>
+  <rect x="190" y="115" width="260" height="190" rx="14" fill="#ced4da"/>
+  <circle cx="270" cy="175" r="24" fill="#adb5bd"/>
+  <path d="M205 275l75-70 45 42 39-35 70 63z" fill="#adb5bd"/>
+  <text x="320" y="365" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#6c757d">DMART</text>
+</svg>
