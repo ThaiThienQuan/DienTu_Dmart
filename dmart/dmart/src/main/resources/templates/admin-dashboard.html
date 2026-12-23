@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Dashboard Quản Trị - DMART</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body class="bg-light">
+<th:block th:replace="~{fragments/common :: navbar}"></th:block>
+
+<main class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">Dashboard Thống Kê &amp; Báo Cáo</h1>
+        <span class="text-muted small">Dữ liệu thời gian thực từ SQL Server</span>
+    </div>
+
+    <div id="errorBox" class="alert alert-danger d-none"></div>
+
+    <!-- 4 thẻ KPI tổng quan -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Tổng doanh thu</div>
+                    <div id="kpiRevenue" class="fs-4 fw-bold text-success mt-1">0 đ</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Tổng đơn hàng</div>
+                    <div id="kpiOrders" class="fs-4 fw-bold text-primary mt-1">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Tổng sản phẩm</div>
+                    <div id="kpiProducts" class="fs-4 fw-bold text-warning mt-1">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Tổng bình luận</div>
+                    <div id="kpiComments" class="fs-4 fw-bold text-info mt-1">0</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Biểu đồ doanh thu theo tháng / năm -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h2 class="h5 mb-0">Biểu đồ doanh thu</h2>
+            <div class="d-flex align-items-center gap-2">
+                <div class="btn-group btn-group-sm" role="group">
+                    <button id="btnMonthly" type="button" class="btn btn-success">Theo tháng</button>
+                    <button id="btnYearly" type="button" class="btn btn-outline-success">Theo năm</button>
+                </div>
+                <select id="yearSelect" class="form-select form-select-sm" style="width: auto;"></select>
+            </div>
+        </div>
+        <div class="card-body">
+            <canvas id="revenueChart" height="95"></canvas>
+        </div>
+    </div>
+
+    <!-- Bảng Top 10 sản phẩm bán chạy & bán chậm -->
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3">
+                    <h2 class="h5 mb-0 text-success">Top 10 sản phẩm bán chạy</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Sản phẩm</th>
+                            <th class="text-end">Đã bán</th>
+                            <th class="text-end">Doanh thu</th>
+                        </tr>
+                        </thead>
+                        <tbody id="topSellingRows"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3">
+                    <h2 class="h5 mb-0 text-danger">Top 10 sản phẩm bán chậm</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Sản phẩm</th>
+                            <th class="text-end">Giá bán</th>
+                            <th class="text-end">Đã bán</th>
+                        </tr>
+                        </thead>
+                        <tbody id="slowSellingRows"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+let revenueChart = null;
+let currentMode = 'monthly';
+
+function formatVnd(amount) {
+    return Number(amount || 0).toLocaleString('vi-VN') + ' đ';
+}
+
+function showError(msg) {
+    const box = document.getElementById('errorBox');
+    box.textContent = msg;
+    box.classList.remove('d-none');
+}
+
+function renderChart(points, chartLabel) {
+    const ctx = document.getElementById('revenueChart');
+    if (revenueChart) revenueChart.destroy();
+    revenueChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: points.map(p => p.label),
+            datasets: [{
+                label: chartLabel,
+                data: points.map(p => p.revenue),
+                backgroundColor: 'rgba(25, 135, 84, 0.75)',
+                borderColor: 'rgba(25, 135, 84, 1)',
+                borderWidth: 1,
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { callback: v => Number(v).toLocaleString('vi-VN') + ' đ' }
+                }
+            },
+            plugins: {
+                tooltip: {
+                    callbacks: { label: ctx => ' ' + formatVnd(ctx.raw) }
+                }
+            }
+        }
+    });
+}
+
+async function loadRevenue() {
+    const yearSelect = document.getElementById('yearSelect');
+    if (currentMode === 'monthly') {
+        const year = yearSelect.value;
+        yearSelect.classList.remove('d-none');
+        const res = await fetch('/api/admin/dashboard/revenue/monthly?year=' + encodeURIComponent(year));
+        if (!res.ok) throw new Error('Không tải được doanh thu theo tháng');
+        const data = await res.json();
+        renderChart(data, 'Doanh thu theo tháng - Năm ' + year + ' (VNĐ)');
+    } else {
+        yearSelect.classList.add('d-none');
+        const res = await fetch('/api/admin/dashboard/revenue/yearly');
+        if (!res.ok) throw new Error('Không tải được doanh thu theo năm');
+        const data = await res.json();
+        renderChart(data, 'Tổng doanh thu theo năm (VNĐ)');
+    }
+}
+
+function renderProductTable(tbodyId, items, showRevenue) {
+    const tbody = document.getElementById(tbodyId);
+    tbody.replaceChildren();
+    if (!items.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 4;
+        td.className = 'text-center text-muted py-3';
+        td.textContent = 'Chưa có dữ liệu';
+        tr.append(td);
+        tbody.append(tr);
+        return;
+    }
+    items.forEach((item, index) => {
+        const tr = document.createElement('tr');
+
+        const tdIndex = document.createElement('td');
+        tdIndex.textContent = index + 1;
+
+        const tdProduct = document.createElement('td');
+        const wrap = document.createElement('div');
+        wrap.className = 'd-flex align-items-center gap-2';
+        const img = document.createElement('img');
+        img.src = '/images/' + encodeURIComponent(item.image || '');
+        img.onerror = () => { img.onerror = null; img.src = '/images/placeholder.svg'; };
+        img.style.width = '40px';
+        img.style.height = '40px';
+        img.style.objectFit = 'cover';
+        img.className = 'rounded border';
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = item.name;
+        wrap.append(img, nameSpan);
+        tdProduct.append(wrap);
+
+        const tdCol3 = document.createElement('td');
+        tdCol3.className = 'text-end';
+        const tdCol4 = document.createElement('td');
+        tdCol4.className = 'text-end fw-semibold';
+
+        if (showRevenue) {
+            tdCol3.textContent = item.totalSold;
+            tdCol4.textContent = formatVnd(item.totalRevenue);
+        } else {
+            tdCol3.textContent = formatVnd(item.price);
+            tdCol4.textContent = item.totalSold;
+        }
+
+        tr.append(tdIndex, tdProduct, tdCol3, tdCol4);
+        tbody.append(tr);
+    });
+}
+
+async function initDashboard() {
+    const sumRes = await fetch('/api/admin/dashboard/summary');
+    if (!sumRes.ok) throw new Error('Bạn cần đăng nhập tài khoản ADMIN hoặc STAFF để xem Dashboard.');
+    const summary = await sumRes.json();
+
+    document.getElementById('kpiRevenue').textContent = formatVnd(summary.totalRevenue);
+    document.getElementById('kpiOrders').textContent = summary.totalOrders;
+    document.getElementById('kpiProducts').textContent = summary.totalProducts;
+    document.getElementById('kpiComments').textContent = summary.totalComments;
+
+    const yearSelect = document.getElementById('yearSelect');
+    yearSelect.replaceChildren();
+    summary.availableYears.forEach(y => {
+        const opt = document.createElement('option');
+        opt.value = y;
+        opt.textContent = 'Năm ' + y;
+        yearSelect.append(opt);
+    });
+
+    await loadRevenue();
+
+    const [topRes, slowRes] = await Promise.all([
+        fetch('/api/admin/dashboard/top-selling'),
+        fetch('/api/admin/dashboard/slow-selling')
+    ]);
+    renderProductTable('topSellingRows', await topRes.json(), true);
+    renderProductTable('slowSellingRows', await slowRes.json(), false);
+}
+
+document.getElementById('btnMonthly').onclick = () => {
+    currentMode = 'monthly';
+    document.getElementById('btnMonthly').className = 'btn btn-success';
+    document.getElementById('btnYearly').className = 'btn btn-outline-success';
+    loadRevenue().catch(e => showError(e.message));
+};
+
+document.getElementById('btnYearly').onclick = () => {
+    currentMode = 'yearly';
+    document.getElementById('btnYearly').className = 'btn btn-success';
+    document.getElementById('btnMonthly').className = 'btn btn-outline-success';
+    loadRevenue().catch(e => showError(e.message));
+};
+
+document.getElementById('yearSelect').onchange = () => {
+    loadRevenue().catch(e => showError(e.message));
+};
+
+initDashboard().catch(e => showError(e.message));
+</script>
+<th:block th:replace="~{fragments/common :: chatbot}"></th:block>
+</body>
+</html>
