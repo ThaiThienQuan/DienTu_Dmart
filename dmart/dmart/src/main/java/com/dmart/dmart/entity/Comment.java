@@ -19,11 +19,20 @@ public class Comment {
     @Column(name = "Username", length = 50, nullable = false)
     private String username;
 
-    @Column(name = "Contents", length = 50)
+    @Column(name = "Contents", length = 500)
     private String contents;
 
     @Column(name = "\"Date\"")
     private LocalDateTime date;
+
+    @Column(name = "ProductId")
+    private Integer productId;
+
+    @Column(name = "Rating", nullable = false)
+    private Integer rating = 5;
+
+    @Column(name = "Status", nullable = false)
+    private Boolean status = true;
 
     public Integer getId() { return id; }
     public void setId(Integer id) { this.id = id; }
@@ -33,4 +42,10 @@ public class Comment {
     public void setContents(String contents) { this.contents = contents; }
     public LocalDateTime getDate() { return date; }
     public void setDate(LocalDateTime date) { this.date = date; }
+    public Integer getProductId() { return productId; }
+    public void setProductId(Integer productId) { this.productId = productId; }
+    public Integer getRating() { return rating; }
+    public void setRating(Integer rating) { this.rating = rating; }
+    public Boolean getStatus() { return status; }
+    public void setStatus(Boolean status) { this.status = status; }
 }

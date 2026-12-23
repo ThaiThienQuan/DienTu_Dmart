@@ -12,20 +12,8 @@
           rel="stylesheet">
 
     <style>
-        body {
-            background-color: #f4f6f8;
-            font-family: Arial, sans-serif;
-        }
-
-        .navbar {
-            background-color: #146c43;
-        }
-
         .cart-container {
-            background: white;
             padding: 25px;
-            border-radius: 12px;
-            box-shadow: 0 4px 15px #00000010;
         }
 
         .quantity-input {
@@ -34,7 +22,6 @@
         }
 
         .total-price {
-            color: #dc3545;
             font-size: 26px;
             font-weight: bold;
         }
@@ -43,17 +30,7 @@
 
 <body>
 
-<nav class="navbar navbar-dark">
-    <div class="container">
-        <span class="navbar-brand fw-bold fs-3">
-            DMART
-        </span>
-
-        <span class="text-white">
-            Giỏ hàng (<span id="cartCount">0</span>)
-        </span>
-    </div>
-</nav>
+<th:block th:replace="~{fragments/common :: navbar}"></th:block>
 
 <div class="container mt-4">
 

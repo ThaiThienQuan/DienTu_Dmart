@@ -1,5 +1,9 @@
 package com.dmart.dmart.controller;
 
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -181,20 +185,22 @@ public class CatalogController {
         return products.save(product);
     }
 
-    @PutMapping("/admin/products/{id}")
-    public Product updateProduct(@PathVariable Integer id, @RequestBody Product input) {
-        Product product = products.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        validateProduct(input);
-        product.setName(input.getName());
-        product.setPrice(input.getPrice());
-        product.setAvailable(input.getAvailable());
-        product.setCategoryId(input.getCategoryId());
-        if (input.getImage() != null && !input.getImage().isBlank()) {
-            product.setImage(input.getImage());
-        }
-        return products.save(product);
+   @PutMapping("/admin/products/{id}")
+public Product updateProduct(@PathVariable Integer id, @RequestBody Product input) {
+    Product product = products.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    if (input.getImage() == null || input.getImage().isBlank()) {
+        input.setImage(product.getImage());
     }
+    validateProduct(input);
+    product.setName(input.getName());
+    product.setPrice(input.getPrice());
+    product.setAvailable(input.getAvailable());
+    product.setCategoryId(input.getCategoryId());
+    product.setImage(input.getImage());
+    return products.save(product);
+}
+
 
     @PostMapping(path = "/admin/products/{id}/image",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -226,11 +232,16 @@ public class CatalogController {
         return products.save(product);
     }
 
-    @DeleteMapping("/admin/products/{id}")
-    @Transactional
-    public void deleteProduct(@PathVariable Integer id) {
+   @DeleteMapping("/admin/products/{id}")
+public void deleteProduct(@PathVariable Integer id) {
+    try {
         products.deleteById(id);
+    } catch (DataIntegrityViolationException ex) {
+        throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Sản phẩm đã phát sinh đơn hàng nên không thể xóa. Hãy chuyển trạng thái sang Tạm ngừng kinh doanh.");
     }
+}
+
 
     private void validateProduct(Product product) {
         if (product.getName() == null || product.getName().isBlank()

@@ -1,8 +1,523 @@
 <!doctype html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <body>
+
+<th:block th:fragment="navbar">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+
+    :root {
+      --dm-bg: #f6f6f7;
+      --dm-surface: #ffffff;
+      --dm-ink: #111111;
+      --dm-ink-soft: #27272a;
+      --dm-muted: #71717a;
+      --dm-border: #e4e4e7;
+      --dm-hover: #f4f4f5;
+      --dm-danger: #dc2626;
+      --dm-radius: 14px;
+    }
+
+    html, body {
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif !important;
+      background-color: var(--dm-bg) !important;
+      color: var(--dm-ink) !important;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Giữ khung để navbar không chớp/giật trang khi chờ API */
+    #dmart-navbar {
+      min-height: 64px;
+      background-color: var(--dm-ink);
+      position: sticky;
+      top: 0;
+      z-index: 1030;
+    }
+
+    .dmart-nav {
+      background-color: var(--dm-ink) !important;
+      min-height: 64px;
+      border-bottom: 1px solid #27272a;
+    }
+
+    .dmart-brand {
+      color: #ffffff !important;
+      font-weight: 700;
+      font-size: 1.25rem;
+      letter-spacing: 0.14em;
+      text-decoration: none;
+    }
+
+    .dmart-nav-link {
+      color: #d4d4d8 !important;
+      font-size: 0.92rem;
+      font-weight: 500;
+      text-decoration: none;
+      transition: color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .dmart-nav-link:hover {
+      color: #ffffff !important;
+    }
+
+    .dmart-btn-manage {
+      background-color: #ffffff;
+      color: var(--dm-ink);
+      border: 1px solid #ffffff;
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 6px 12px;
+      border-radius: 8px;
+      transition: background-color 0.15s ease;
+    }
+
+    .dmart-btn-manage:hover {
+      background-color: #e4e4e7;
+      color: var(--dm-ink);
+    }
+
+    .dmart-btn-user {
+      background-color: transparent;
+      color: #ffffff;
+      border: 1px solid #3f3f46;
+      font-weight: 500;
+      font-size: 0.85rem;
+      padding: 6px 12px;
+      border-radius: 8px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .dmart-btn-user:hover {
+      border-color: #ffffff;
+      background-color: #27272a;
+      color: #ffffff;
+    }
+
+    .dmart-role-pill {
+      background-color: #27272a;
+      color: #f4f4f5;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-left: 6px;
+    }
+
+    .dmart-btn-signup {
+      background-color: #ffffff;
+      color: var(--dm-ink) !important;
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 6px 14px;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: background-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .dmart-btn-signup:hover {
+      background-color: #e4e4e7;
+    }
+
+    .dmart-nav .dropdown-menu {
+      background-color: var(--dm-surface);
+      border: 1px solid var(--dm-border);
+      border-radius: 12px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.12);
+      padding: 6px;
+      min-width: 230px;
+      margin-top: 8px;
+      z-index: 1050;
+    }
+
+    .dmart-nav .dropdown-item {
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--dm-ink-soft);
+    }
+
+    .dmart-nav .dropdown-item:hover {
+      background-color: var(--dm-hover);
+      color: var(--dm-ink);
+    }
+
+    .dmart-nav .dropdown-divider {
+      border-color: var(--dm-border);
+      margin: 6px 0;
+    }
+
+    /* Card & Box đồng bộ toàn site */
+    .card, .cart-container, .checkout-box, .order-card, #filters {
+      background-color: var(--dm-surface) !important;
+      border: 1px solid var(--dm-border) !important;
+      border-radius: var(--dm-radius) !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+    }
+
+    a.card {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    a.card:hover {
+      transform: translateY(-3px);
+      border-color: var(--dm-ink) !important;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08) !important;
+    }
+
+    a.card img {
+      background-color: #fafafa;
+      border-radius: 10px;
+      padding: 8px;
+    }
+
+    .order-header {
+      background-color: #fafafa !important;
+      border-bottom: 1px solid var(--dm-border) !important;
+      border-radius: var(--dm-radius) var(--dm-radius) 0 0 !important;
+    }
+
+    /* Đổi tông xanh lá sang Đen – Trắng */
+    .bg-success {
+      background-color: var(--dm-ink) !important;
+      color: #ffffff !important;
+    }
+
+    .text-success,
+    .price,
+    .total-price,
+    #orderCount,
+    #totalRevenue,
+    #totalProducts,
+    #averageOrder {
+      color: var(--dm-ink) !important;
+    }
+
+    .price, .total-price, a.card .text-danger {
+      color: var(--dm-ink) !important;
+      font-weight: 700 !important;
+    }
+
+    a.text-success {
+      color: var(--dm-ink) !important;
+      font-weight: 500;
+      text-decoration: underline !important;
+      text-underline-offset: 3px;
+    }
+
+    /* Nút bấm */
+    .btn {
+      border-radius: 9px !important;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+
+    .btn-success, .btn-primary {
+      background-color: var(--dm-ink) !important;
+      border-color: var(--dm-ink) !important;
+      color: #ffffff !important;
+    }
+
+    .btn-success:hover, .btn-primary:hover,
+    .btn-success:focus, .btn-primary:focus {
+      background-color: #2e2e32 !important;
+      border-color: #2e2e32 !important;
+      color: #ffffff !important;
+    }
+
+    .btn-outline-success, .btn-outline-primary {
+      background-color: transparent !important;
+      border-color: var(--dm-ink) !important;
+      color: var(--dm-ink) !important;
+    }
+
+    .btn-outline-success:hover, .btn-outline-primary:hover {
+      background-color: var(--dm-ink) !important;
+      border-color: var(--dm-ink) !important;
+      color: #ffffff !important;
+    }
+
+    .btn-secondary {
+      background-color: #3f3f46 !important;
+      border-color: #3f3f46 !important;
+      color: #ffffff !important;
+    }
+
+    .btn-outline-secondary {
+      border-color: #d4d4d8 !important;
+      color: var(--dm-ink-soft) !important;
+    }
+
+    .btn-outline-secondary:hover {
+      background-color: var(--dm-hover) !important;
+      border-color: var(--dm-ink) !important;
+      color: var(--dm-ink) !important;
+    }
+
+    /* Ô nhập liệu */
+    .form-control, .form-select {
+      border-color: #d4d4d8;
+      border-radius: 9px;
+      color: var(--dm-ink);
+    }
+
+    .form-control:focus, .form-select:focus {
+      border-color: var(--dm-ink) !important;
+      box-shadow: 0 0 0 0.2rem rgba(17, 17, 17, 0.12) !important;
+    }
+
+    /* Bảng & danh sách quản trị */
+    .table {
+      --bs-table-hover-bg: #fafafa;
+      border-color: var(--dm-border);
+    }
+
+    .table thead th,
+    .table-success,
+    .table-success > th,
+    .table-success > td,
+    .table-light,
+    .table-light > th,
+    .table-light > td {
+      background-color: #f4f4f5 !important;
+      color: var(--dm-ink-soft) !important;
+      border-color: var(--dm-border) !important;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .table tbody td {
+      border-color: #f0f0f2;
+      font-size: 0.92rem;
+    }
+
+    .list-group-item {
+      border-color: var(--dm-border);
+      padding: 12px 16px;
+    }
+
+    /* Hộp thông báo dịu mắt, tông xám trung tính */
+    .alert-info, .alert-warning {
+      background-color: #f4f4f5 !important;
+      border: 1px solid #d4d4d8 !important;
+      color: var(--dm-ink-soft) !important;
+      border-radius: 10px;
+    }
+
+    .alert-success {
+      background-color: var(--dm-ink) !important;
+      border: 1px solid var(--dm-ink) !important;
+      color: #ffffff !important;
+      border-radius: 10px;
+    }
+
+    .alert-danger {
+      background-color: #fef2f2 !important;
+      border: 1px solid #fecaca !important;
+      color: #991b1b !important;
+      border-radius: 10px;
+    }
+
+    .modal-content {
+      border: 1px solid var(--dm-border);
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.16);
+    }
+
+    /* Giữ phân biệt nhẹ cho nút xóa và huy hiệu vai trò */
+    .btn-danger {
+      background-color: var(--dm-danger) !important;
+      border-color: var(--dm-danger) !important;
+      color: #ffffff !important;
+    }
+
+    .btn-outline-danger {
+      color: var(--dm-danger) !important;
+      border-color: #fca5a5 !important;
+    }
+
+    .btn-outline-danger:hover {
+      background-color: var(--dm-danger) !important;
+      border-color: var(--dm-danger) !important;
+      color: #ffffff !important;
+    }
+
+    /* Đồng bộ bố cục và trạng thái trên tất cả trang */
+    main.container, main.container-fluid {
+      min-height: calc(100vh - 64px);
+    }
+
+    main h1, main h2, main h4 {
+      color: var(--dm-ink);
+    }
+
+    .bg-light {
+      background-color: var(--dm-bg) !important;
+    }
+
+    .badge {
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .badge.bg-secondary,
+    .badge.bg-warning,
+    .badge.bg-success,
+    .badge.bg-danger,
+    .badge.bg-primary,
+    .badge.text-bg-secondary,
+    .badge.text-bg-success,
+    .badge.text-bg-warning,
+    .badge.text-bg-danger,
+    .badge.text-bg-primary {
+      background-color: var(--dm-ink-soft) !important;
+      color: #ffffff !important;
+    }
+
+    .text-primary,
+    .text-warning,
+    .text-danger,
+    .text-success,
+    #totalSpent {
+      color: var(--dm-ink) !important;
+    }
+
+    .table-responsive,
+    #orderList,
+    #rows {
+      border-radius: var(--dm-radius);
+    }
+
+    .pagination .page-link,
+    #page {
+      color: var(--dm-ink);
+    }
+
+    .pagination .active .page-link {
+      background-color: var(--dm-ink);
+      border-color: var(--dm-ink);
+    }
+  </style>
+
+  <div id="dmart-navbar"></div>
+
+  <script>
+    function escapeDmartHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      })[ch]);
+    }
+
+    async function dmartLogout() {
+      try {
+        const res = await fetch('/api/auth/csrf');
+        if (!res.ok) throw new Error('Không lấy được mã bảo mật.');
+        const c = await res.json();
+        const f = document.createElement('form');
+        f.method = 'POST';
+        f.action = '/logout';
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = c.parameterName || '_csrf';
+        input.value = c.token;
+        f.appendChild(input);
+        document.body.appendChild(f);
+        f.submit();
+      } catch (err) {
+        alert('Đăng xuất không thành công. Vui lòng tải lại trang và thử lại.');
+      }
+    }
+
+    (async function loadDmartNavbar() {
+      const box = document.getElementById('dmart-navbar');
+      if (!box) return;
+
+      const me = await fetch('/api/auth/me')
+        .then(r => r.ok ? r.json() : { authenticated: false })
+        .catch(() => ({ authenticated: false }));
+
+      const roles = me.roles || [];
+      const isAdmin = roles.includes('ROLE_ADMIN');
+      const isStaff = roles.includes('ROLE_STAFF') || isAdmin;
+      const roleText = isAdmin ? 'Admin' : (isStaff ? 'Nhân viên' : 'Khách hàng');
+
+      const displayName = escapeDmartHtml(me.fullname || me.username || '');
+      const username = escapeDmartHtml(me.username || '');
+
+            const adminHtml = isStaff ? `
+        <div class="dropdown position-relative">
+          <button type="button" class="btn btn-sm dropdown-toggle dmart-btn-manage dmart-dd-btn">Quản lý</button>
+          <ul class="dropdown-menu dropdown-menu-end" style="right:0;left:auto;">
+            <li><a class="dropdown-item fw-semibold" href="/admin-dashboard.html">Thống kê &amp; Dashboard</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="/admin-orders.html">Quản lý đơn hàng</a></li>
+            <li><a class="dropdown-item" href="/admin-products.html">Quản lý sản phẩm</a></li>
+            <li><a class="dropdown-item" href="/admin-categories.html">Quản lý danh mục</a></li>
+            <li><a class="dropdown-item" href="/admin-manufactures.html">Quản lý nhà sản xuất</a></li>
+            <li><a class="dropdown-item" href="/admin-comments.html">Quản lý bình luận</a></li>
+            ${isAdmin ? '<li><hr class="dropdown-divider"></li><li><a class="dropdown-item fw-semibold" href="/admin-accounts.html">Phân quyền tài khoản</a></li>' : ''}
+          </ul>
+        </div>` : '';
+
+      const userHtml = me.authenticated ? `
+        ${adminHtml}
+        <div class="dropdown position-relative">
+          <button type="button" class="btn btn-sm dropdown-toggle dmart-btn-user dmart-dd-btn">
+            ${displayName}<span class="dmart-role-pill">${roleText}</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end" style="right:0;left:auto;">
+            <li class="dropdown-header small text-muted">@${username}</li>
+            <li><a class="dropdown-item" href="/profile.html">Thông tin cá nhân &amp; Đổi mật khẩu</a></li>
+            <li><a class="dropdown-item" href="/history.html">Đơn hàng của tôi</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><button type="button" onclick="dmartLogout()" class="dropdown-item text-danger">Đăng xuất</button></li>
+          </ul>
+        </div>` : `
+        <a class="dmart-nav-link" href="/login.html">Đăng nhập</a>
+        <a class="dmart-btn-signup" href="/register.html">Đăng ký</a>`;
+
+
+      box.innerHTML = `
+        <nav class="navbar navbar-expand dmart-nav py-2">
+          <div class="container flex-wrap gap-2">
+            <a class="dmart-brand" href="/">DMART</a>
+            <div class="d-flex align-items-center flex-wrap gap-3">
+              <a class="dmart-nav-link" href="/products.html">Sản phẩm</a>
+              <a class="dmart-nav-link" href="/cart.html">Giỏ hàng</a>
+              ${userHtml}
+            </div>
+          </div>
+        </nav>`;
+
+      box.querySelectorAll('.dmart-dd-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const menu = btn.nextElementSibling;
+          box.querySelectorAll('.dropdown-menu').forEach(m => {
+            if (m !== menu) m.classList.remove('show');
+          });
+          menu.classList.toggle('show');
+        });
+      });
+
+      document.addEventListener('click', () => {
+        box.querySelectorAll('.dropdown-menu').forEach(m => m.classList.remove('show'));
+      });
+    })();
+  </script>
+</th:block>
+
 <th:block th:fragment="chatbot">
     <script th:src="@{/js/chatbot.js}" defer></script>
 </th:block>
+
 </body>
 </html>
